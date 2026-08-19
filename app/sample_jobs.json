@@ -1,0 +1,20 @@
+{
+  "jobs": [
+    {
+      "id": "fallback-1",
+      "title": "Backend Engineer (Python)",
+      "company_name": "Acdyon Technologies",
+      "url": "https://example.com/jobs/backend-engineer",
+      "candidate_required_location": "Remote",
+      "description": "<p>Fallback listing used when the live source is unreachable.</p>"
+    },
+    {
+      "id": "fallback-2",
+      "title": "Frontend Engineer (React)",
+      "company_name": "Acdyon Technologies",
+      "url": "https://example.com/jobs/frontend-engineer",
+      "candidate_required_location": "Remote",
+      "description": "<p>Fallback listing used when the live source is unreachable.</p>"
+    }
+  ]
+}

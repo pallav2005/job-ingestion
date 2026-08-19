@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Ingestion — Remote Job Listings</title>
+    <meta name="description"
+        content="A live demo that fetches remote job listings from a public API, normalizes them, and displays them in a clean feed.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+
+<body>
+    <div class="page-shell">
+
+        <!-- Top Bar -->
+        <header class="topbar">
+            <a href="/" class="brand" id="brand-link">
+                <span class="brand-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <polyline points="16 3 21 3 21 8"></polyline>
+                        <line x1="4" y1="20" x2="21" y2="3"></line>
+                        <polyline points="21 16 21 21 16 21"></polyline>
+                        <line x1="15" y1="15" x2="21" y2="21"></line>
+                        <line x1="4" y1="4" x2="9" y2="9"></line>
+                    </svg>
+                </span>
+                Job Ingestion
+            </a>
+            <span class="system-status" id="system-status">
+                <i></i> Pipeline ready
+            </span>
+        </header>
+
+        <!-- Hero Section -->
+        <section class="hero" id="hero-section">
+            <div class="hero-orbit"></div>
+            <div class="hero-orbit orbit-two"></div>
+            <div class="hero-copy">
+                <p class="eyebrow"><span></span> Remote Jobs Pipeline</p>
+                <h1>Fetch. Parse.<br><em>Display.</em></h1>
+                <p>A live ingestion demo — pulls remote job listings from the Remotive API, normalizes the data,
+                    deduplicates by URL, and stores everything in SQLite. One click to populate the feed below.</p>
+            </div>
+        </section>
+
+        <!-- Control Panel -->
+        <div class="control-panel" id="control-panel">
+            <div class="feed-summary">
+                <span class="summary-label">Total listings</span>
+                <strong id="job-count">{{ jobs | length }} <span>jobs</span></strong>
+            </div>
+            <div class="ingest-control">
+                <span class="status" id="status"></span>
+                <button id="ingest-btn" onclick="runIngest()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                    </svg>
+                    Run ingestion
+                </button>
+            </div>
+        </div>
+
+        <!-- Job List -->
+        <section class="job-list" id="job-list">
+            {% if jobs %}
+            {% for job in jobs %}
+            <article class="job-card" id="job-card-{{ loop.index }}">
+                <span class="job-index">{{ "%02d" | format(loop.index) }}</span>
+                <div class="job-body">
+                    <div class="job-heading">
+                        <h2>{{ job["title"] }}</h2>
+                        <span class="source-tag">{{ job["source"] }}</span>
+                    </div>
+                    <div class="job-meta">
+                        <span>{{ job["company"] }}</span>
+                        {% if job["location"] %}
+                        <span>{{ job["location"] }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <a class="listing-link" href="{{ job['url'] }}" target="_blank" rel="noopener"
+                    id="listing-link-{{ loop.index }}">
+                    View
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                </a>
+            </article>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state" id="empty-state">
+                <div class="empty-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                    </svg>
+                </div>
+                <h2>No listings yet</h2>
+                <p>Click <strong>Run ingestion</strong> above to fetch remote jobs from Remotive.</p>
+            </div>
+            {% endif %}
+        </section>
+
+
+
+    </div>
+
+    <script>
+        async function runIngest() {
+            const btn = document.getElementById("ingest-btn");
+            const status = document.getElementById("status");
+            const systemStatus = document.getElementById("system-status");
+
+            btn.disabled = true;
+            btn.classList.add("is-loading");
+            status.textContent = "Fetching from source…";
+            systemStatus.innerHTML = '<i style="background:#f5a623;box-shadow:0 0 0 4px #fef3e0"></i> Ingesting';
+
+            try {
+                const res = await fetch("/ingest", { method: "POST" });
+                const data = await res.json();
+
+                const fallbackNote = data.used_fallback ? " (fallback)" : "";
+                status.textContent = `Done — ${data.fetched} fetched, ${data.new} new${fallbackNote}`;
+                systemStatus.innerHTML = '<i></i> Pipeline ready';
+
+                setTimeout(() => location.reload(), 900);
+            } catch (err) {
+                status.textContent = "Error: " + err.message;
+                systemStatus.innerHTML = '<i style="background:#e5534b;box-shadow:0 0 0 4px #fde8e8"></i> Error';
+                btn.disabled = false;
+                btn.classList.remove("is-loading");
+            }
+        }
+    </script>
+</body>
+
+</html>
